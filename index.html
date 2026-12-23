@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyCircle — Study together, stay on track</title>
+<meta name="description" content="A bilingual study planner for students: tasks and deadlines, a focus timer, a weekly routine, study groups with shared resources, streaks and exam countdowns.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%230e5a4d'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%23f2b33d' stroke-width='5' stroke-dasharray='80 27' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23fdf8ec'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,900&family=Hind+Siliguri:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#dashboard" aria-label="StudyCircle">
+    <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#0e5a4d"/><circle cx="32" cy="32" r="17" fill="none" stroke="#f2b33d" stroke-width="5" stroke-dasharray="80 27" stroke-linecap="round"/><circle cx="32" cy="32" r="5" fill="#fdf8ec"/></svg>
+    <span class="brand-text"><strong>StudyCircle</strong><small data-i18n="tagline">Study together, stay on track</small></span>
+  </a>
+  <div class="top-actions">
+    <div class="lang-switch" role="group" aria-label="Language / ভাষা">
+      <button id="lang-en" type="button">English</button>
+      <button id="lang-bn" type="button">বাংলা</button>
+    </div>
+    <button id="streak-pill" class="streak-pill" type="button" title=""></button>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Sections">
+  <button data-tab="dashboard" class="tab active" type="button"><span class="tab-ico">⌂</span><span data-i18n="nav_home">Home</span></button>
+  <button data-tab="planner" class="tab" type="button"><span class="tab-ico">✓</span><span data-i18n="nav_planner">Planner</span></button>
+  <button data-tab="focus" class="tab" type="button"><span class="tab-ico">◐</span><span data-i18n="nav_focus">Focus</span></button>
+  <button data-tab="routine" class="tab" type="button"><span class="tab-ico">▦</span><span data-i18n="nav_routine">Routine</span></button>
+  <button data-tab="groups" class="tab" type="button"><span class="tab-ico">◎</span><span data-i18n="nav_groups">Groups</span></button>
+  <button data-tab="progress" class="tab" type="button"><span class="tab-ico">↗</span><span data-i18n="nav_progress">Progress</span></button>
+</nav>
+
+<main id="app">
+  <!-- ============ DASHBOARD ============ -->
+  <section id="view-dashboard" class="view active">
+    <div class="hero ruled">
+      <div class="hero-copy">
+        <p class="hero-date" id="hero-date"></p>
+        <h1 id="hero-greeting"></h1>
+        <p class="hero-sub" id="hero-sub"></p>
+        <div class="hero-cta">
+          <button class="btn btn-primary" data-goto="focus" type="button" data-i18n="cta_focus">Start a focus session</button>
+          <button class="btn btn-ghost" data-goto="planner" type="button" data-i18n="cta_plan">Plan today's tasks</button>
+        </div>
+      </div>
+      <div class="hero-ring" aria-hidden="true">
+        <svg viewBox="0 0 160 160">
+          <circle cx="80" cy="80" r="68" class="ring-track"/>
+          <circle cx="80" cy="80" r="68" class="ring-fill" id="hero-ring-fill"/>
+        </svg>
+        <div class="hero-ring-label"><strong id="hero-ring-pct">0%</strong><small data-i18n="today_done">of today's tasks done</small></div>
+      </div>
+    </div>
+
+    <div class="stat-row" id="stat-row"></div>
+
+    <div class="grid-2">
+      <article class="card">
+        <div class="card-head"><h2 data-i18n="due_soon">Due soon</h2><button class="link-btn" data-goto="planner" type="button" data-i18n="see_all">See all</button></div>
+        <ul class="task-list" id="dash-tasks"></ul>
+        <p class="empty" id="dash-tasks-empty" hidden data-i18n="no_tasks">Nothing due. Add a task in the Planner.</p>
+      </article>
+      <article class="card">
+        <div class="card-head"><h2 data-i18n="exam_countdown">Exam countdown</h2><button class="link-btn" id="add-exam-btn" type="button" data-i18n="add_exam">+ Add exam</button></div>
+        <ul class="exam-list" id="exam-list"></ul>
+        <p class="empty" id="exam-empty" hidden data-i18n="no_exams">No exams yet. Add one to start the countdown.</p>
+        <form id="exam-form" class="inline-form" hidden>
+          <input name="title" required maxlength="60" data-i18n-ph="exam_name_ph" placeholder="Exam name, e.g. Physics final">
+          <input name="date" type="date" required>
+          <select name="subject" id="exam-subject"></select>
+          <div class="form-row">
+            <button class="btn btn-primary btn-sm" type="submit" data-i18n="save">Save</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="exam-cancel" data-i18n="cancel">Cancel</button>
+          </div>
+        </form>
+      </article>
+    </div>
+
+    <div class="grid-2">
+      <article class="card">
+        <div class="card-head"><h2 data-i18n="week_focus">Focus this week</h2><span class="card-note" id="week-focus-total"></span></div>
+        <div class="chart" id="dash-chart" role="img" aria-label=""></div>
+      </article>
+      <article class="card">
+        <div class="card-head"><h2 data-i18n="today_routine">Today's routine</h2><button class="link-btn" data-goto="routine" type="button" data-i18n="see_all">See all</button></div>
+        <ul class="routine-today" id="dash-routine"></ul>
+        <p class="empty" id="dash-routine-empty" hidden data-i18n="no_routine_today">No study blocks today. Build your weekly routine.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ PLANNER ============ -->
+  <section id="view-planner" class="view">
+    <div class="view-head">
+      <div><h1 data-i18n="planner_title">Task planner</h1><p data-i18n="planner_sub">Subjects, deadlines and priorities — everything for the week in one list.</p></div>
+      <button class="btn btn-primary" id="add-task-btn" type="button" data-i18n="add_task">+ Add task</button>
+    </div>
+
+    <div class="subject-bar" id="subject-bar"></div>
+
+    <form id="subject-form" class="card form-card" hidden>
+      <h3 data-i18n="new_subject">New subject</h3>
+      <div class="form-grid">
+        <label><span data-i18n="subject_name">Subject name</span><input name="name" required maxlength="40" data-i18n-ph="subject_name_ph" placeholder="e.g. Biology"></label>
+        <label><span data-i18n="colour">Colour</span>
+          <span class="swatches" id="subject-swatches"></span>
+        </label>
+      </div>
+      <div class="form-row">
+        <button class="btn btn-primary btn-sm" type="submit" data-i18n="save_subject">Save subject</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-close="subject-form" data-i18n="cancel">Cancel</button>
+      </div>
+    </form>
+
+    <form id="task-form" class="card form-card" hidden>
+      <h3 id="task-form-title" data-i18n="new_task">New task</h3>
+      <input type="hidden" name="id">
+      <div class="form-grid">
+        <label class="span-2"><span data-i18n="task_title">Task</span><input name="title" required maxlength="90" data-i18n-ph="task_title_ph" placeholder="e.g. Finish chapter 4 exercises"></label>
+        <label><span data-i18n="subject">Subject</span><select name="subject" id="task-subject"></select></label>
+        <label><span data-i18n="deadline">Deadline</span><input name="due" type="date" required></label>
+        <label><span data-i18n="priority">Priority</span>
+          <select name="priority">
+            <option value="high" data-i18n="prio_high">High</option>
+            <option value="medium" selected data-i18n="prio_medium">Medium</option>
+            <option value="low" data-i18n="prio_low">Low</option>
+          </select>
+        </label>
+        <label><span data-i18n="estimate">Estimated minutes</span><input name="estimate" type="number" min="5" max="600" step="5" value="45"></label>
+        <label class="span-2"><span data-i18n="note">Note (optional)</span><input name="note" maxlength="140" data-i18n-ph="note_ph" placeholder="Page numbers, links, reminders…"></label>
+      </div>
+      <div class="form-row">
+        <button class="btn btn-primary btn-sm" type="submit" data-i18n="save_task">Save task</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-close="task-form" data-i18n="cancel">Cancel</button>
+      </div>
+    </form>
+
+    <div class="toolbar">
+      <input type="search" id="task-search" data-i18n-ph="search_tasks" placeholder="Search tasks…">
+      <div class="filter-chips" id="task-filters">
+        <button type="button" data-filter="open" class="chip active" data-i18n="filter_open">Open</button>
+        <button type="button" data-filter="today" class="chip" data-i18n="filter_today">Today</button>
+        <button type="button" data-filter="overdue" class="chip" data-i18n="filter_overdue">Overdue</button>
+        <button type="button" data-filter="done" class="chip" data-i18n="filter_done">Done</button>
+        <button type="button" data-filter="all" class="chip" data-i18n="filter_all">All</button>
+      </div>
+      <select id="task-sort" aria-label="Sort">
+        <option value="due" data-i18n="sort_due">Sort: deadline</option>
+        <option value="priority" data-i18n="sort_priority">Sort: priority</option>
+        <option value="subject" data-i18n="sort_subject">Sort: subject</option>
+      </select>
+    </div>
+    <p class="list-meta" id="task-meta"></p>
+    <ul class="task-list full" id="task-list"></ul>
+    <p class="empty card" id="task-empty" hidden data-i18n="no_tasks_filter">No tasks match. Try another filter, or add a new task.</p>
+  </section>
+
+  <!-- ============ FOCUS ============ -->
+  <section id="view-focus" class="view">
+    <div class="view-head">
+      <div><h1 data-i18n="focus_title">Focus timer</h1><p data-i18n="focus_sub">One subject, one timer. Every finished session lands in your log and builds your streak.</p></div>
+    </div>
+    <div class="grid-focus">
+      <article class="card timer-card">
+        <div class="preset-row" id="preset-row">
+          <button type="button" data-preset="25,5" class="chip active">25 / 5</button>
+          <button type="button" data-preset="50,10" class="chip">50 / 10</button>
+          <button type="button" data-preset="15,3" class="chip">15 / 3</button>
+          <button type="button" data-preset="custom" class="chip" data-i18n="custom">Custom</button>
+        </div>
+        <div class="custom-row" id="custom-row" hidden>
+          <label><span data-i18n="focus_min">Focus minutes</span><input id="custom-focus" type="number" min="1" max="180" value="40"></label>
+          <label><span data-i18n="break_min">Break minutes</span><input id="custom-break" type="number" min="1" max="60" value="8"></label>
+        </div>
+        <label class="timer-subject"><span data-i18n="studying">Studying</span><select id="timer-subject"></select></label>
+        <div class="timer-ring-wrap">
+          <svg viewBox="0 0 220 220" class="timer-ring">
+            <circle cx="110" cy="110" r="96" class="ring-track"/>
+            <circle cx="110" cy="110" r="96" class="ring-fill timer-fill" id="timer-ring-fill"/>
+          </svg>
+          <div class="timer-centre">
+            <span class="timer-phase" id="timer-phase"></span>
+            <strong class="timer-clock" id="timer-clock">25:00</strong>
+            <span class="timer-round" id="timer-round"></span>
+          </div>
+        </div>
+        <div class="timer-controls">
+          <button class="btn btn-primary btn-lg" id="timer-toggle" type="button" data-i18n="start">Start</button>
+          <button class="btn btn-ghost" id="timer-skip" type="button" data-i18n="skip">Skip</button>
+          <button class="btn btn-ghost" id="timer-reset" type="button" data-i18n="reset">Reset</button>
+        </div>
+        <p class="timer-hint" data-i18n="timer_hint">Tip: keep this tab open — the timer keeps running while you use other sections.</p>
+      </article>
+      <article class="card">
+        <div class="card-head"><h2 data-i18n="session_log">Session log</h2><span class="card-note" id="today-focus-total"></span></div>
+        <ul class="session-list" id="session-list"></ul>
+        <p class="empty" id="session-empty" hidden data-i18n="no_sessions">No sessions yet. Your first one starts the streak.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ ROUTINE ============ -->
+  <section id="view-routine" class="view">
+    <div class="view-head">
+      <div><h1 data-i18n="routine_title">Weekly routine</h1><p data-i18n="routine_sub">Fixed study blocks for every day of the week. Today is highlighted.</p></div>
+      <button class="btn btn-primary" id="add-block-btn" type="button" data-i18n="add_block">+ Add block</button>
+    </div>
+    <form id="block-form" class="card form-card" hidden>
+      <h3 data-i18n="new_block">New study block</h3>
+      <div class="form-grid">
+        <label><span data-i18n="day">Day</span><select name="day" id="block-day"></select></label>
+        <label><span data-i18n="subject">Subject</span><select name="subject" id="block-subject"></select></label>
+        <label><span data-i18n="start_time">Start</span><input name="start" type="time" value="17:00" required></label>
+        <label><span data-i18n="end_time">End</span><input name="end" type="time" value="18:00" required></label>
+        <label class="span-2"><span data-i18n="block_title">What will you study?</span><input name="title" maxlength="70" data-i18n-ph="block_title_ph" placeholder="e.g. Problem set + revision"></label>
+      </div>
+      <div class="form-row">
+        <button class="btn btn-primary btn-sm" type="submit" data-i18n="save_block">Save block</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-close="block-form" data-i18n="cancel">Cancel</button>
+      </div>
+    </form>
+    <div class="week-grid" id="week-grid"></div>
+  </section>
+
+  <!-- ============ GROUPS ============ -->
+  <section id="view-groups" class="view">
+    <div class="view-head">
+      <div><h1 data-i18n="groups_title">Study groups</h1><p data-i18n="groups_sub">Find classmates studying the same thing, meet on a schedule, and share notes and resource links.</p></div>
+      <button class="btn btn-primary" id="add-group-btn" type="button" data-i18n="create_group">+ Create group</button>
+    </div>
+    <form id="group-form" class="card form-card" hidden>
+      <h3 data-i18n="new_group">New study group</h3>
+      <div class="form-grid">
+        <label class="span-2"><span data-i18n="group_name">Group name</span><input name="name" required maxlength="60" data-i18n-ph="group_name_ph" placeholder="e.g. Evening Physics Circle"></label>
+        <label><span data-i18n="subject">Subject</span><select name="subject" id="group-subject"></select></label>
+        <label><span data-i18n="capacity">Seats</span><input name="capacity" type="number" min="2" max="100" value="12"></label>
+        <label><span data-i18n="meets">Meets</span><input name="meets" required maxlength="60" data-i18n-ph="meets_ph" placeholder="e.g. Sat & Tue, 7 PM, library"></label>
+        <label><span data-i18n="level">Level</span>
+          <select name="level">
+            <option value="school" data-i18n="level_school">School</option>
+            <option value="college" data-i18n="level_college">College</option>
+            <option value="university" data-i18n="level_uni">University</option>
+            <option value="admission" data-i18n="level_admission">Admission test</option>
+          </select>
+        </label>
+        <label class="span-2"><span data-i18n="about_group">About the group</span><input name="about" maxlength="160" data-i18n-ph="about_ph" placeholder="What you study together, who should join…"></label>
+      </div>
+      <div class="form-row">
+        <button class="btn btn-primary btn-sm" type="submit" data-i18n="save_group">Create group</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-close="group-form" data-i18n="cancel">Cancel</button>
+      </div>
+    </form>
+    <div class="toolbar">
+      <input type="search" id="group-search" data-i18n-ph="search_groups" placeholder="Search groups…">
+      <div class="filter-chips" id="group-filters">
+        <button type="button" data-gfilter="all" class="chip active" data-i18n="filter_all">All</button>
+        <button type="button" data-gfilter="mine" class="chip" data-i18n="my_groups">My groups</button>
+        <button type="button" data-gfilter="open" class="chip" data-i18n="seats_open">Seats open</button>
+      </div>
+    </div>
+    <div class="group-grid" id="group-grid"></div>
+    <p class="empty card" id="group-empty" hidden data-i18n="no_groups">No groups match your search.</p>
+  </section>
+
+  <!-- ============ PROGRESS ============ -->
+  <section id="view-progress" class="view">
+    <div class="view-head">
+      <div><h1 data-i18n="progress_title">Your progress</h1><p data-i18n="progress_sub">Streaks, focus time and subject-by-subject completion — proof the routine is working.</p></div>
+    </div>
+    <div class="stat-row" id="progress-stats"></div>
+    <div class="grid-2">
+      <article class="card">
+        <div class="card-head"><h2 data-i18n="last_14">Focus minutes, last 14 days</h2></div>
+        <div class="chart tall" id="progress-chart"></div>
+      </article>
+      <article class="card">
+        <div class="card-head"><h2 data-i18n="by_subject">Completion by subject</h2></div>
+        <div id="subject-progress"></div>
+      </article>
+    </div>
+    <article class="card">
+      <div class="card-head"><h2 data-i18n="badges">Badges</h2><span class="card-note" id="badge-count"></span></div>
+      <div class="badge-grid" id="badge-grid"></div>
+    </article>
+    <article class="card data-card">
+      <div class="card-head"><h2 data-i18n="your_data">Your data</h2></div>
+      <p data-i18n="data_note">Everything is saved in this browser only — no account, no server. Export a backup or start again with fresh demo data.</p>
+      <div class="form-row">
+        <button class="btn btn-ghost btn-sm" id="export-btn" type="button" data-i18n="export">Export backup (JSON)</button>
+        <label class="btn btn-ghost btn-sm file-btn"><span data-i18n="import">Import backup</span><input type="file" id="import-file" accept="application/json" hidden></label>
+        <button class="btn btn-danger btn-sm" id="reset-btn" type="button" data-i18n="reset_demo">Reset demo data</button>
+      </div>
+    </article>
+  </section>
+</main>
+
+<footer class="footer">
+  <p><strong>StudyCircle</strong> · <span data-i18n="footer_note">Built for students and their communities. Works offline after the first load; your data never leaves this device.</span></p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
